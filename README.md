@@ -1,22 +1,12 @@
 # backrest-autodiscovery
 
-[Backrest](https://github.com/garethgeorge/backrest) image that creates its backup plans from **Docker labels**, the way Traefik creates its routes: add a `backup.path` label to a container and it gets backed up.
+Back up your Docker containers by adding labels to them.
 
-```yaml
-services:
-  db:
-    image: postgres:17-alpine
-    labels:
-      backup.command: pg_dumpall -U postgres -f /tmp/db.sql
-      backup.path: /tmp/db.sql
-```
+backrest-autodiscovery is a [Backrest](https://github.com/garethgeorge/backrest) image that watches your containers and creates a backup plan for each container having a `backup.path` label. Labels also tell what to back up, how to get a consistent copy (dump a database, stop the container during the snapshot), when and for how long to keep it. Backups stay regular restic snapshots, managed and restored from the Backrest web UI.
 
-Under the hood it is the regular Backrest image (web UI, restic, scheduling, retention, notifications) plus two scripts:
+## Installation
 
-- `sync-plans.sh` runs in the background and keeps **one Backrest plan per labelled container** (plan id = container name) through the Backrest API: plans are created, updated, and deleted when their container disappears or loses its `backup.path` label. Plans you create in the UI are left untouched.
-- `backup-paths.sh` is the plans' hook: before each snapshot it runs the container's dump command, stops it if asked, and lists the files to back up; afterwards it restarts the container.
-
-## Quick start
+Add the Backrest container to your Docker host:
 
 ```yaml
 services:
@@ -45,10 +35,27 @@ volumes:
   backrest-cache:
 ```
 
-1. Start it, open the UI, create the user (`BACKUP_API_USER` / `BACKUP_API_PASSWORD`) and the repo (`BACKUP_REPO`).
-2. Add labels to your containers and recreate them (`docker compose up -d`): their plans appear within `BACKUP_SYNC_INTERVAL` (5 minutes).
+Then open the web UI on port 9898 and create:
 
-The Docker socket is needed to read the labels, run the commands and stop containers. The host's volumes directory is mounted read-only to read the volumes' content directly. If Docker's root directory is not `/var/lib/docker`, mount `<root>/volumes` on `/host<root>/volumes`.
+1. the user `BACKUP_API_USER` / `BACKUP_API_PASSWORD`,
+2. the repo `BACKUP_REPO`, where the snapshots are stored (S3, SFTP, local disk... anything restic supports).
+
+## Usage
+
+Add `backup.*` labels to the containers to back up, then recreate them (`docker compose up -d`):
+
+```yaml
+services:
+  db:
+    image: postgres:17-alpine
+    labels:
+      backup.command: pg_dumpall -U postgres -f /tmp/db.sql
+      backup.path: /tmp/db.sql
+```
+
+Within 5 minutes, the container has its plan in the web UI, named after the container. From there, backups run on schedule and you can run one, browse snapshots and restore files as with any Backrest plan.
+
+When a container is removed or loses its `backup.path` label, its plan is deleted. Its snapshots stay in the repo.
 
 ## Container labels
 
@@ -79,19 +86,31 @@ Environment variables of the Backrest container:
 
 Plus Backrest's own settings (`BACKREST_PORT`, ...). The image sets `BACKREST_DATA=/data`, `BACKREST_CONFIG=/config/config.json` and `XDG_CACHE_HOME=/cache`.
 
-## What ends up in the snapshots
+The volumes of the installation:
+
+- `/var/run/docker.sock`: to read the labels, run the commands and stop containers.
+- The host's Docker volumes directory, read-only: volumes are backed up directly from it. If Docker's root directory is not `/var/lib/docker`, mount `<root>/volumes` on `/host<root>/volumes`.
+- `/data`, `/config`, `/cache`: Backrest's data, configuration and cache.
+
+## How it works
+
+The image is the regular Backrest image plus two scripts:
+
+- `sync-plans.sh` runs in the background and, every `BACKUP_SYNC_INTERVAL`, keeps one Backrest plan per labelled container (plan id = container name) through the Backrest API: plans are created, updated and deleted to match the labels.
+- `backup-paths.sh` is the hook of these plans: before each snapshot it runs `backup.command`, stops the container if `backup.stop` is set, and lists the files to back up; afterwards it restarts the container.
+
+What ends up in the snapshots:
 
 - Paths in a volume or bind mount are read from the host: they appear as `/host/var/lib/docker/volumes/<volume>/_data/...`. Bind mounts are only readable if their host directory is mounted in the Backrest container the same way (`/srv/app:/host/srv/app:ro`).
 - Other paths (the container's writable layer) are copied with `docker cp` to `/cache/autodiscovery/staging/<container>/<path>`.
 - Every snapshot also holds `/data/autodiscovery/manifests/<container>`, which maps each path inside the container to its path in the snapshot: handy at restore time.
 
-Restoring is plain Backrest/restic: restore the snapshot (UI or `restic restore`), then copy the files back into the volumes. Only the restic repo and its password are needed, not this container's data.
+Restoring only needs the restic repo and its password, not the Backrest container's data: restore the snapshot (web UI or `restic restore`), then copy the files back into the volumes.
 
 ## Good to know
 
-- Plans are managed by the sync: edits made in the UI to a managed plan are overwritten. A plan created in the UI with the same id as a container takes precedence, the container is skipped.
+- Plans created from labels are managed by the sync: edits made to them in the web UI are overwritten. Plans you create in the UI are left untouched; if one has the same id as a container, it takes precedence and the container is skipped.
 - A container whose labels are invalid keeps its current plan unchanged, the error is logged (`docker logs`).
-- Snapshots of deleted plans stay in the repo.
 - Don't set `backup.stop` on the Backrest container itself.
 - The Docker socket gives root access to the host: keep the Backrest UI behind authentication.
 
