@@ -1,5 +1,3 @@
-# backrest-autodiscovery
-
 Back up your Docker containers by adding labels to them.
 
 <p align="center">
