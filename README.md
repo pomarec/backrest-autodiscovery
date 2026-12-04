@@ -2,11 +2,11 @@
 
 Back up your Docker containers by adding labels to them.
 
-backrest-autodiscovery is a [Backrest](https://github.com/garethgeorge/backrest) image that watches your containers and creates a backup plan for each container having a `backup.path` label. Labels also tell what to back up, how to get a consistent copy (dump a database, stop the container during the snapshot), when and for how long to keep it. Backups stay regular restic snapshots, managed and restored from the Backrest web UI.
-
 <p align="center">
   <img src="docs/overview.svg" alt="backrest-autodiscovery backs up the labelled containers of the Docker host to an S3 bucket">
 </p>
+
+backrest-autodiscovery is a [Backrest](https://github.com/garethgeorge/backrest) image that watches your containers and creates a backup plan for each container having a `backup.path` label. Labels also tell what to back up, how to get a consistent copy (dump a database, stop the container during the snapshot), when and for how long to keep it. Backups stay regular restic snapshots, managed and restored from the Backrest web UI.
 
 ## Installation
 
