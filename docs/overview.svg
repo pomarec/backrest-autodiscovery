@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="400" viewBox="0 0 840 400" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>backrest-autodiscovery backs up the labelled containers of a Docker host to S3</title>
+  <style>
+    .host { fill: #f6f8fa; stroke: #d0d7de; }
+    .box { fill: #ffffff; stroke: #d0d7de; }
+    .picked { stroke: #0969da; stroke-width: 1.5; }
+    .backrest { fill: #ddf4ff; stroke: #0969da; stroke-width: 1.5; }
+    .s3 { fill: #fff8c5; stroke: #9a6700; stroke-width: 1.5; }
+    .title { fill: #1f2328; font-size: 15px; font-weight: 600; }
+    .name { fill: #1f2328; font-size: 14px; font-weight: 600; }
+    .text { fill: #59636e; font-size: 12px; }
+    .label { fill: #0969da; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .muted { fill: #818b98; font-size: 12px; font-style: italic; }
+    .ignored { opacity: 0.6; }
+    .flow { stroke: #0969da; stroke-width: 2; fill: none; }
+    .head { fill: #0969da; }
+    .out { stroke: #9a6700; stroke-width: 2; fill: none; }
+    .outhead { fill: #9a6700; }
+    .s3text { fill: #7d4e00; font-size: 12px; }
+    @media (prefers-color-scheme: dark) {
+      .host { fill: #151b23; stroke: #3d444d; }
+      .box { fill: #0d1117; stroke: #3d444d; }
+      .picked { stroke: #4493f8; }
+      .backrest { fill: #0c2d6b; stroke: #4493f8; }
+      .s3 { fill: #2e2509; stroke: #d29922; }
+      .title, .name { fill: #f0f6fc; }
+      .text { fill: #9198a1; }
+      .label { fill: #4493f8; }
+      .muted { fill: #9198a1; }
+      .flow { stroke: #4493f8; }
+      .head { fill: #4493f8; }
+      .out { stroke: #d29922; }
+      .outhead { fill: #d29922; }
+      .s3text { fill: #d29922; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path class="head" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+    <marker id="arrow-out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path class="outhead" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+
+  <!-- Docker host -->
+  <rect class="host" x="10" y="10" width="602" height="380" rx="12"/>
+  <text class="title" x="32" y="42">Docker host</text>
+
+  <!-- Labelled container: database -->
+  <rect class="box picked" x="32" y="64" width="300" height="96" rx="8"/>
+  <text class="name" x="50" y="92">postgres</text>
+  <text class="label" x="50" y="118">backup.command: pg_dumpall …</text>
+  <text class="label" x="50" y="140">backup.path: /tmp/db.sql</text>
+
+  <!-- Labelled container: app -->
+  <rect class="box picked" x="32" y="180" width="300" height="96" rx="8"/>
+  <text class="name" x="50" y="208">nextcloud</text>
+  <text class="label" x="50" y="234">backup.path: /var/www/html/config</text>
+  <text class="label" x="50" y="256">backup.exclude: cache</text>
+
+  <!-- Container without label -->
+  <g class="ignored">
+    <rect class="box" x="32" y="296" width="300" height="72" rx="8"/>
+    <text class="name" x="50" y="324">redis</text>
+    <text class="muted" x="50" y="348">no backup.* label: not backed up</text>
+  </g>
+
+  <!-- backrest-autodiscovery -->
+  <rect class="backrest" x="410" y="150" width="190" height="100" rx="8"/>
+  <text class="name" x="505" y="182" text-anchor="middle">backrest-autodiscovery</text>
+  <text class="text" x="505" y="206" text-anchor="middle">one plan per</text>
+  <text class="text" x="505" y="224" text-anchor="middle">labelled container</text>
+
+  <!-- Backups from the labelled containers -->
+  <path class="flow" d="M332,112 C372,112 372,185 406,185" marker-end="url(#arrow)"/>
+  <path class="flow" d="M332,228 C372,228 372,215 406,215" marker-end="url(#arrow)"/>
+  <text class="text" x="371" y="140" text-anchor="middle">backup</text>
+
+  <!-- S3, outside the host -->
+  <path class="s3" d="M694,160 v80 a64,16 0 0 0 128,0 v-80"/>
+  <ellipse class="s3" cx="758" cy="160" rx="64" ry="16"/>
+  <text class="name" x="758" y="210" text-anchor="middle">S3</text>
+  <text class="s3text" x="758" y="230" text-anchor="middle">restic repository</text>
+
+  <path class="out" d="M600,200 L688,200" marker-end="url(#arrow-out)"/>
+  <text class="s3text" x="651" y="190" text-anchor="middle">snapshots</text>
+</svg>
